@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lab Logika: 4 Pilar Berpikir Komputasional</title>
+    <!-- Font Inter untuk keterbacaan optimal -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0f172a;
+            font-family: 'Inter', sans-serif;
+            touch-action: none;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            outline: none;
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 999px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.4);
+            border-radius: 999px;
+        }
+        .station-label {
+            position: fixed;
+            transform: translate(-50%, -100%);
+            pointer-events: none;
+            z-index: 10;
+            transition: opacity 0.2s ease;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body class="text-slate-100 select-none">
+
+    <!-- Wadah Canvas 3D WebGL -->
+    <div id="canvas-container"></div>
+
+    <!-- Container Label 3D Proyeksi 2D -->
+    <div id="labels-container"></div>
+
+    <!-- Pesan Fallback jika WebGL / CDN Gagal -->
+    <div id="error-fallback" class="hidden fixed inset-0 z-50 bg-slate-950 flex items-center justify-center p-6">
+        <div class="max-w-md w-full bg-slate-900 border border-red-500/40 rounded-2xl p-6 text-center shadow-2xl">
+            <div class="w-14 h-14 mx-auto mb-4 rounded-full bg-red-500/20 flex items-center justify-center text-red-400 text-2xl font-bold">!</div>
+            <h2 class="text-xl font-bold text-white mb-2">Gagal Memuat Lingkungan 3D</h2>
+            <p id="error-message" class="text-slate-300 text-sm mb-4">
+                Perangkat atau browser Anda tidak mendukung WebGL, atau library Three.js gagal dimuat dari CDN. Pastikan koneksi internet aktif dan coba muat ulang halaman.
+            </p>
+            <button onclick="location.reload()" class="px-5 py-2.5 bg-sky-600 hover:bg-sky-500 text-white rounded-xl font-semibold text-sm transition cursor-pointer">
+                Muat Ulang Halaman
+            </button>
+        </div>
+    </div>
+
+    <!-- LAYAR PEMBUKA (COVER) -->
+    <div id="cover-screen" class="fixed inset-0 z-40 flex items-center justify-center p-4 bg-gradient-to-br from-sky-900/90 via-slate-900/90 to-emerald-950/90 backdrop-blur-md">
+        <div class="max-w-xl w-full bg-slate-900/85 border border-sky-400/30 rounded-3xl p-6 sm:p-8 shadow-2xl text-center fade-in">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-semibold tracking-wide uppercase mb-4">
+                Dunia Petualangan 3D • Third-Person
+            </div>
+            <h1 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight mb-3">
+                Lab Logika: 4 Pilar Berpikir Komputasional
+            </h1>
+            <div class="flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm text-slate-300 mb-5">
+                <span class="px-3 py-1 rounded-lg bg-slate-800 border border-slate-700">Informatika</span>
+                <span class="px-3 py-1 rounded-lg bg-slate-800 border border-slate-700">SMP/MTs • Kelas VII - IX (Fase D)</span>
+            </div>
+            <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
+                Jelajahi pulau petualangan 3D bersama karakter avatar Anda untuk memahami <strong>Dekomposisi</strong>, <strong>Pengenalan Pola</strong>, <strong>Abstraksi</strong>, dan <strong>Algoritma</strong>.
+            </p>
+            <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-4 mb-6 text-left text-xs sm:text-sm text-slate-300 space-y-1.5">
+                <div class="font-semibold text-sky-300 mb-1">Petunjuk Kontrol Singkat:</div>
+                <p>• <strong>Komputer:</strong> Tombol <kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-white">W</kbd> <kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-white">A</kbd> <kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-white">S</kbd> <kbd class="px-1.5 py-0.5 bg-slate-700 rounded text-white">D</kbd> atau Panah untuk berjalan, <strong>Drag mouse</strong> untuk memutar kamera di sekeliling avatar, <strong>Klik objek</strong> stasiun untuk belajar.</p>
+                <p>• <strong>Mobile/Tablet:</strong> <strong>Geser layar</strong> untuk memutar kamera, gunakan <strong>tombol arah</strong> di layar untuk berjalan, dan <strong>ketuk stasiun</strong> untuk membuka materi.</p>
+            </div>
+            <button id="btn-start" class="w-full sm:w-auto px-10 py-3.5 bg-sky-600 hover:bg-sky-500 active:scale-95 text-white font-bold text-base rounded-2xl shadow-lg shadow-sky-600/30 transition cursor-pointer">
+                Mulai Petualangan
+            </button>
+            <p class="mt-6 text-xs text-slate-400">
+                Dikembangkan dengan sepenuh hati oleh <span class="text-slate-200 font-medium">Guru Informatika SMP</span>
+            </p>
+        </div>
+    </div>
+
+    <!-- HUD UTAMA -->
+    <div id="hud" class="hidden fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-3 sm:p-5">
+        <div class="flex items-start justify-between gap-2">
+            <div class="pointer-events-auto bg-slate-900/80 backdrop-blur-md border border-slate-700/70 rounded-2xl px-3.5 py-2.5 shadow-lg">
+                <div class="text-xs font-bold text-sky-400 tracking-wide uppercase">Pulau Logika 3D</div>
+                <div class="flex items-center gap-2 mt-1">
+                    <div class="text-xs text-slate-200 font-medium">Progres: <span id="progress-text">0/4</span> Stasiun</div>
+                    <div class="w-16 sm:w-24 h-2 bg-slate-700 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="h-full bg-emerald-500 transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pointer-events-auto flex items-center gap-2">
+                <button id="btn-help" title="Bantuan Kontrol" class="px-3 py-2 bg-slate-900/80 hover:bg-slate-800 backdrop-blur-md border border-slate-700/70 rounded-xl text-xs sm:text-sm font-semibold text-slate-100 shadow-lg transition cursor-pointer">
+                    ? Bantuan
+                </button>
+                <button id="btn-reset" title="Reset Kamera & Posisi" class="px-3 py-2 bg-sky-600/90 hover:bg-sky-500 backdrop-blur-md border border-sky-400/40 rounded-xl text-xs sm:text-sm font-semibold text-white shadow-lg transition cursor-pointer">
+                    ↺ Reset
+                </button>
+            </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center sm:items-end justify-between gap-3">
+            <div class="pointer-events-auto flex flex-wrap justify-center gap-1.5 sm:gap-2 bg-slate-900/80 backdrop-blur-md border border-slate-700/70 p-1.5 rounded-2xl shadow-lg">
+                <button data-station="dekomposisi" class="btn-jump px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold bg-emerald-500/20 hover:bg-emerald-500/40 text-emerald-300 border border-emerald-500/30 transition cursor-pointer">
+                    1. Dekomposisi
+                </button>
+                <button data-station="pola" class="btn-jump px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/40 text-amber-300 border border-amber-500/30 transition cursor-pointer">
+                    2. Pola
+                </button>
+                <button data-station="abstraksi" class="btn-jump px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold bg-violet-500/20 hover:bg-violet-500/40 text-violet-300 border border-violet-500/30 transition cursor-pointer">
+                    3. Abstraksi
+                </button>
+                <button data-station="algoritma" class="btn-jump px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold bg-pink-500/20 hover:bg-pink-500/40 text-pink-300 border border-pink-500/30 transition cursor-pointer">
+                    4. Algoritma
+                </button>
+            </div>
+
+            <div class="pointer-events-auto grid grid-cols-3 gap-1.5 bg-slate-900/70 backdrop-blur-md p-2 rounded-2xl border border-slate-700/70 sm:opacity-80 hover:opacity-100 transition">
+                <div></div>
+                <button id="pad-up" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-sky-600 text-white font-bold flex items-center justify-center shadow cursor-pointer">▲</button>
+                <div></div>
+                <button id="pad-left" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-sky-600 text-white font-bold flex items-center justify-center shadow cursor-pointer">◀</button>
+                <button id="pad-down" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-sky-600 text-white font-bold flex items-center justify-center shadow cursor-pointer">▼</button>
+                <button id="pad-right" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 active:bg-sky-600 text-white font-bold flex items-center justify-center shadow cursor-pointer">▶</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL INFORMASI STASIUN & MINI-KUIS -->
+    <div id="info-modal" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+        <div class="max-w-lg w-full max-h-[90vh] flex flex-col bg-slate-900 border border-slate-700 rounded-3xl shadow-2xl overflow-hidden fade-in">
+            <div class="px-6 py-4 bg-slate-800/90 border-b border-slate-700 flex items-center justify-between">
+                <div>
+                    <span id="modal-badge" class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300">Pilar</span>
+                    <h2 id="modal-title" class="text-xl font-bold text-white mt-1">Judul Stasiun</h2>
+                </div>
+                <button id="btn-close-modal" class="w-9 h-9 rounded-full bg-slate-700/80 hover:bg-slate-600 text-slate-200 flex items-center justify-center font-bold transition cursor-pointer">
+                    ✕
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto custom-scroll space-y-5 text-sm text-slate-200">
+                <div>
+                    <h3 class="font-semibold text-white mb-1.5">Penjelasan Konsep</h3>
+                    <p id="modal-desc" class="leading-relaxed text-slate-300"></p>
+                </div>
+
+                <div class="bg-slate-800/70 border border-slate-700/80 rounded-2xl p-4">
+                    <h3 class="font-semibold text-sky-300 mb-1.5">Contoh Nyata di Indonesia (Asumsi Umum)</h3>
+                    <p id="modal-example" class="leading-relaxed text-slate-300"></p>
+                </div>
+
+                <div class="border-t border-slate-700/80 pt-4">
+                    <h3 class="font-bold text-white mb-2 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span> Mini-Kuis Pemahaman
+                    </h3>
+                    <p id="quiz-question" class="text-slate-200 mb-3 font-medium"></p>
+                    <div id="quiz-options" class="space-y-2"></div>
+                    <div id="quiz-feedback" class="hidden mt-3 p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed border"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL BANTUAN -->
+    <div id="help-modal" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm">
+        <div class="max-w-md w-full bg-slate-900 border border-slate-700 rounded-3xl shadow-2xl p-6 fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-bold text-white">Bantuan Navigasi & Belajar</h2>
+                <button id="btn-close-help" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold cursor-pointer">✕</button>
+            </div>
+            <ul class="space-y-3 text-sm text-slate-300 mb-5">
+                <li><strong class="text-white">Berjalan:</strong> Tekan <strong>W, A, S, D</strong> / Tombol Panah di keyboard, atau gunakan tombol arah di pojok kanan bawah layar.</li>
+                <li><strong class="text-white">Kamera Roblox:</strong> Klik dan geser (drag) mouse atau usap layar untuk memutar kamera mengorbit di sekitar avatar.</li>
+                <li><strong class="text-white">Membuka Materi:</strong> Klik atau ketuk langsung objek 3D pada salah satu dari 4 Stasiun Pilar.</li>
+                <li><strong class="text-white">Pintasan Cepat:</strong> Gunakan tombol 1–4 di bagian bawah untuk langsung berpindah ke depan stasiun tertentu.</li>
+            </ul>
+            <button id="btn-ok-help" class="w-full py-2.5 bg-sky-600 hover:bg-sky-500 text-white font-semibold rounded-xl transition cursor-pointer">
+                Mengerti
+            </button>
+        </div>
+    </div>
+
+    <!-- Library Three.js (UMD Build Stabil) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        /**
+         * DATA PEMBELAJARAN 4 PILAR BERPIKIR KOMPUTASIONAL (FASE D - SMP)
+         */
+        const STATIONS_DATA = {
+            dekomposisi: {
+                id: 'dekomposisi',
+                title: 'Dekomposisi',
+                badge: 'Pilar 1 • Memecah Masalah',
+                colorHex: 0x10b981,
+                accentClass: 'text-emerald-300 bg-emerald-500/20 border-emerald-500/40',
+                pos: { x: -6, z: -5 },
+                camTarget: { x: -3.5, z: -2.2, yaw: 0.7 },
+                description: 'Dekomposisi adalah proses memecah masalah besar dan kompleks menjadi bagian-bagian kecil yang lebih sederhana agar mudah dipahami, dianalisis, dan diselesaikan satu per satu.',
+                example: 'Saat ingin membuat Nasi Goreng spesial di rumah (asumsi umum), kamu memecah tugas besar itu menjadi bagian kecil: (1) Menyiapkan bahan, (2) Menghaluskan bumbu, (3) Menumis bumbu & nasi, dan (4) Menyajikan dengan pelengkap.',
+                quiz: {
+                    question: 'Manakah kegiatan di bawah ini yang merupakan penerapan Dekomposisi saat merencanakan acara pentas seni sekolah?',
+                    options: [
+                        'Membagi tugas menjadi seksi acara, dekorasi, konsumsi, dan dokumentasi.',
+                        'Langsung naik ke atas panggung tanpa latihan.',
+                        'Menghiraukan jumlah penonton yang akan hadir.',
+                        'Menyalin seluruh daftar lagu dari tahun lalu tanpa memeriksa.'
+                    ],
+                    correctIndex: 0,
+                    explanation: 'Benar! Membagi perencanaan besar pentas seni menjadi beberapa seksi kecil memudahkan setiap tim fokus menyelesaikan tugasnya.'
+                }
+            },
+            pola: {
+                id: 'pola',
+                title: 'Pengenalan Pola',
+                badge: 'Pilar 2 • Mencari Kesamaan',
+                colorHex: 0xf59e0b,
+                accentClass: 'text-amber-300 bg-amber-500/20 border-amber-500/40',
+                pos: { x: 6, z: -5 },
+                camTarget: { x: 3.5, z: -2.2, yaw: -0.7 },
+                description: 'Pengenalan Pola adalah kemampuan mengamati dan menemukan kesamaan, keteraturan, atau tren yang berulang dari sekumpulan data atau masalah.',
+                example: 'Pada motif kain Batik Nusantara (asumsi umum seperti pola Kawung atau Parang), terdapat bentuk geometris yang diulang secara teratur untuk membentuk keseluruhan kain yang indah.',
+                quiz: {
+                    question: 'Perhatikan urutan warna kubus lampu lalu lintas di stasiun ini: Merah → Kuning → Hijau → Merah → Kuning → ... Warna apa selanjutnya?',
+                    options: ['Biru', 'Ungu', 'Hijau', 'Putih'],
+                    correctIndex: 2,
+                    explanation: 'Tepat sekali! Pola berulang setiap 3 warna (Merah, Kuning, Hijau), sehingga setelah Kuning pasti kembali ke Hijau.'
+                }
+            },
+            abstraksi: {
+                id: 'abstraksi',
+                title: 'Abstraksi',
+                badge: 'Pilar 3 • Fokus Hal Penting',
+                colorHex: 0x8b5cf6,
+                accentClass: 'text-violet-300 bg-violet-500/20 border-violet-500/40',
+                pos: { x: -6, z: 5 },
+                camTarget: { x: -3.5, z: 2.2, yaw: 2.4 },
+                description: 'Abstraksi adalah proses menyaring dan mengambil informasi yang paling penting saja, sambil mengabaikan detail kecil yang tidak relevan untuk menyelesaikan masalah saat itu.',
+                example: 'Pada peta jalur transportasi umum seperti TransJakarta atau KRL (asumsi umum), peta hanya menggambar garis lurus rute dan nama halte/stasiun yang penting bagi penumpang.',
+                quiz: {
+                    question: 'Jika kamu ingin membuat jadwal pelajaran sekolah di buku catatan, informasi mana yang dapat diabstraksi (diabaikan)?',
+                    options: [
+                        'Nama mata pelajaran setiap hari.',
+                        'Waktu mulai dan selesai setiap jam pelajaran.',
+                        'Warna cat dinding di setiap ruang kelas.',
+                        'Nama guru atau ruang kelas yang dipakai.'
+                    ],
+                    correctIndex: 2,
+                    explanation: 'Benar! Warna cat dinding kelas tidak relevan untuk mengetahui jadwal pelajaran, sehingga dapat diabaikan (diabstraksi).'
+                }
+            },
+            algoritma: {
+                id: 'algoritma',
+                title: 'Algoritma',
+                badge: 'Pilar 4 • Langkah Berurutan',
+                colorHex: 0xec4899,
+                accentClass: 'text-pink-300 bg-pink-500/20 border-pink-500/40',
+                pos: { x: 6, z: 5 },
+                camTarget: { x: 3.5, z: 2.2, yaw: -2.4 },
+                description: 'Algoritma adalah serangkaian langkah-langkah logis yang disusun secara berurutan, jelas, dan pasti untuk menyelesaikan suatu masalah dari awal hingga akhir.',
+                example: 'Prosedur memesan ojek online di aplikasi (asumsi umum): (1) Buka aplikasi, (2) Masukkan lokasi jemput & tujuan, (3) Pilih metode bayar, (4) Tekan Pesan, dan (5) Tunggu pengemudi tiba.',
+                quiz: {
+                    question: 'Mengapa urutan langkah dalam algoritma harus disusun dengan tepat?',
+                    options: [
+                        'Agar komputer bekerja lebih lambat.',
+                        'Supaya hasil akhir sesuai tujuan dan tidak menimbulkan kesalahan proses.',
+                        'Karena langkah yang acak selalu memberikan hasil yang sama.',
+                        'Agar tulisan kode terlihat lebih panjang.'
+                    ],
+                    correctIndex: 1,
+                    explanation: 'Benar! Urutan yang logis memastikan setiap instruksi dieksekusi dengan benar hingga menghasilkan solusi yang diharapkan.'
+                }
+            }
+        };
+
+        /**
+         * VARIABEL UTAMA & STATE APLIKASI
+         */
+        let scene, camera, renderer, raycaster;
+        let lastTime = 0;
+
+        const clickableMeshes = [];
+        const floatingParts = [];
+        const patternCubes = [];
+        const conveyorPackages = [];
+        const clouds = [];
+        const stationLabelEls = {};
+
+        let avatarGroup, leftArmMesh, rightArmMesh, leftLegMesh, rightLegMesh;
+        let walkCycle = 0;
+
+        const playerState = {
+            x: 0,
+            y: 0,
+            z: 3.8,
+            facingYaw: 0,
+            camYaw: 0,
+            camPitch: 0.35,
+            camDist: 5.8,
+            speed: 6.0,
+            boundRadius: 15.5
+        };
+
+        const keysPressed = {};
+        const padPressed = { up: false, down: false, left: false, right: false };
+        let isStarted = false;
+        let isModalOpen = false;
+        let isDragging = false;
+        let dragDistance = 0;
+        let lastPointer = { x: 0, y: 0 };
+
+        const completedStations = new Set();
+
+        function showError(msg) {
+            const fallback = document.getElementById('error-fallback');
+            const msgEl = document.getElementById('error-message');
+            if (msgEl && msg) msgEl.textContent = msg;
+            if (fallback) fallback.classList.remove('hidden');
+        }
+
+        function initScene() {
+            if (typeof THREE === 'undefined') {
+                showError('Library Three.js gagal dimuat. Periksa koneksi internet Anda.');
+                return false;
+            }
+
+            const container = document.getElementById('canvas-container');
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x7dd3fc);
+            scene.fog = new THREE.FogExp2(0xbae6fd, 0.018);
+
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 140);
+            camera.rotation.order = 'YXZ';
+
+            try {
+                renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            } catch (e) {
+                showError('WebGL tidak tersedia pada perangkat atau browser ini.');
+                return false;
+            }
+
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            raycaster = new THREE.Raycaster();
+
+            // Pencahayaan Matahari Alam Terbuka
+            const hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x3f6212, 0.95);
+            scene.add(hemiLight);
+
+            const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.0);
+            sunLight.position.set(14, 24, 12);
+            sunLight.castShadow = true;
+            sunLight.shadow.mapSize.width = 1024;
+            sunLight.shadow.mapSize.height = 1024;
+            sunLight.shadow.camera.near = 2;
+            sunLight.shadow.camera.far = 55;
+            const d = 18;
+            sunLight.shadow.camera.left = -d;
+            sunLight.shadow.camera.right = d;
+            sunLight.shadow.camera.top = d;
+            sunLight.shadow.camera.bottom = -d;
+            scene.add(sunLight);
+
+            buildEnvironment();
+            buildAvatar();
+            resetCamera(false);
+
+            buildStationDekomposisi();
+            buildStationPola();
+            buildStationAbstraksi();
+            buildStationAlgoritma();
+
+            createStationLabels();
+            return true;
+        }
+
+        function buildAvatar() {
+            avatarGroup = new THREE.Group();
+
+            const skinMat = new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.6 });
+            const shirtMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.7 });
+            const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.7, 0.32), shirtMat);
+            torso.position.y = 1.05;
+            torso.castShadow = true;
+            avatarGroup.add(torso);
+
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), skinMat);
+            head.position.y = 1.66;
+            head.castShadow = true;
+            avatarGroup.add(head);
+
+            const backpack = new THREE.Mesh(
+                new THREE.BoxGeometry(0.42, 0.48, 0.18),
+                new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.8 })
+            );
+            backpack.position.set(0, 1.08, 0.24);
+            backpack.castShadow = true;
+            avatarGroup.add(backpack);
+
+            const armGeo = new THREE.BoxGeometry(0.22, 0.62, 0.22);
+            armGeo.translate(0, -0.25, 0);
+
+            leftArmMesh = new THREE.Mesh(armGeo, skinMat);
+            leftArmMesh.position.set(-0.42, 1.32, 0);
+            leftArmMesh.castShadow = true;
+            avatarGroup.add(leftArmMesh);
+
+            rightArmMesh = new THREE.Mesh(armGeo, skinMat);
+            rightArmMesh.position.set(0.42, 1.32, 0);
+            rightArmMesh.castShadow = true;
+            avatarGroup.add(rightArmMesh);
+
+            const legGeo = new THREE.BoxGeometry(0.26, 0.65, 0.26);
+            legGeo.translate(0, -0.325, 0);
+
+            leftLegMesh = new THREE.Mesh(legGeo, pantsMat);
+            leftLegMesh.position.set(-0.16, 0.68, 0);
+            leftLegMesh.castShadow = true;
+            avatarGroup.add(leftLegMesh);
+
+            rightLegMesh = new THREE.Mesh(legGeo, pantsMat);
+            rightLegMesh.position.set(0.16, 0.68, 0);
+            rightLegMesh.castShadow = true;
+            avatarGroup.add(rightLegMesh);
+
+            scene.add(avatarGroup);
+        }
+
+        function buildEnvironment() {
+            const water = new THREE.Mesh(
+                new THREE.CircleGeometry(90, 32),
+                new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.2, metalness: 0.1 })
+            );
+            water.rotation.x = -Math.PI / 2;
+            water.position.y = -0.75;
+            scene.add(water);
+
+            const island = new THREE.Mesh(
+                new THREE.CylinderGeometry(17.5, 19.5, 1.2, 24),
+                new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.85 })
+            );
+            island.position.y = -0.6;
+            island.receiveShadow = true;
+            scene.add(island);
+
+            const dirt = new THREE.Mesh(
+                new THREE.CylinderGeometry(17.6, 18.8, 0.35, 24),
+                new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.95 })
+            );
+            dirt.position.y = -0.25;
+            scene.add(dirt);
+
+            const pathMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.9 });
+            Object.values(STATIONS_DATA).forEach(st => {
+                const steps = 6;
+                for (let i = 1; i <= steps; i++) {
+                    const t = i / (steps + 1);
+                    const stone = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 0.08, 7), pathMat);
+                    stone.position.set(st.pos.x * t, 0.04, st.pos.z * t);
+                    stone.receiveShadow = true;
+                    scene.add(stone);
+                }
+            });
+
+            const centerStone = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.9, 1.1, 0.35, 8),
+                new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.8 })
+            );
+            centerStone.position.set(0, 0.17, 0);
+            centerStone.receiveShadow = true;
+            centerStone.castShadow = true;
+            scene.add(centerStone);
+
+            const holoCore = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.45, 0),
+                new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.6 })
+            );
+            holoCore.position.set(0, 1.25, 0);
+            holoCore.castShadow = true;
+            scene.add(holoCore);
+            floatingParts.push({ mesh: holoCore, baseY: 1.25, speed: 1.6, phase: 0, rotate: true });
+
+            const treePositions = [
+                [-12, -10], [-13.5, 0], [-11, 10], [-3, -13], [3, -13],
+                [12, -9], [13.5, 1], [11.5, 9], [2, 13], [-4, 13]
+            ];
+            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 });
+            const leafMat1 = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.8 });
+            const leafMat2 = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.8 });
+
+            treePositions.forEach(([tx, tz], idx) => {
+                const tree = new THREE.Group();
+                tree.position.set(tx, 0, tz);
+
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 1.8, 7), trunkMat);
+                trunk.position.y = 0.9;
+                trunk.castShadow = true;
+                tree.add(trunk);
+
+                const leaves = new THREE.Mesh(new THREE.ConeGeometry(1.3, 2.8, 7), idx % 2 === 0 ? leafMat1 : leafMat2);
+                leaves.position.y = 2.6;
+                leaves.castShadow = true;
+                tree.add(leaves);
+
+                const topLeaves = new THREE.Mesh(new THREE.ConeGeometry(0.85, 1.9, 7), leafMat2);
+                topLeaves.position.y = 3.6;
+                topLeaves.castShadow = true;
+                tree.add(topLeaves);
+
+                scene.add(tree);
+            });
+
+            const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 });
+            for (let i = 0; i < 8; i++) {
+                const cloud = new THREE.Group();
+                const puff1 = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.9, 1.6), cloudMat);
+                const puff2 = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.7, 1.2), cloudMat);
+                puff2.position.set(0.9, 0.5, 0);
+                cloud.add(puff1, puff2);
+
+                const angle = (i / 8) * Math.PI * 2;
+                cloud.position.set(Math.cos(angle) * 20, 12 + (i % 3) * 2.2, Math.sin(angle) * 20);
+                scene.add(cloud);
+                clouds.push({ mesh: cloud, speed: 0.4 + (i % 3) * 0.25 });
+            }
+        }
+
+        function createBasePedestal(x, z, colorHex, stationId) {
+            const group = new THREE.Group();
+            group.position.set(x, 0, z);
+
+            const base = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.8, 2.0, 0.6, 8),
+                new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 })
+            );
+            base.position.y = 0.3;
+            base.receiveShadow = true;
+            base.castShadow = true;
+            base.userData.stationId = stationId;
+            group.add(base);
+            clickableMeshes.push(base);
+
+            const ring = new THREE.Mesh(
+                new THREE.TorusGeometry(1.6, 0.08, 12, 32),
+                new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.5 })
+            );
+            ring.rotation.x = Math.PI / 2;
+            ring.position.y = 0.62;
+            group.add(ring);
+
+            scene.add(group);
+            return group;
+        }
+
+        function buildStationDekomposisi() {
+            const st = STATIONS_DATA.dekomposisi;
+            const group = createBasePedestal(st.pos.x, st.pos.z, st.colorHex, st.id);
+
+            const partColors = [0x10b981, 0x34d399, 0x059669, 0x6ee7b7];
+            const offsets = [
+                { x: -0.55, y: 1.5, z: -0.45 },
+                { x: 0.55, y: 1.8, z: -0.45 },
+                { x: -0.55, y: 2.1, z: 0.45 },
+                { x: 0.55, y: 1.4, z: 0.45 }
+            ];
+
+            offsets.forEach((off, i) => {
+                const part = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.55, 0.55, 0.55),
+                    new THREE.MeshStandardMaterial({ color: partColors[i], roughness: 0.4 })
+                );
+                part.position.set(off.x, off.y, off.z);
+                part.castShadow = true;
+                part.userData.stationId = st.id;
+                group.add(part);
+                clickableMeshes.push(part);
+                floatingParts.push({ mesh: part, baseY: off.y, speed: 1.8 + i * 0.25, phase: i * 1.1, rotate: true });
+            });
+        }
+
+        function buildStationPola() {
+            const st = STATIONS_DATA.pola;
+            const group = createBasePedestal(st.pos.x, st.pos.z, st.colorHex, st.id);
+
+            const colors = [0xef4444, 0xf59e0b, 0x22c55e];
+            for (let i = 0; i < 6; i++) {
+                const col = colors[i % 3];
+                const cube = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.45, 0.45, 0.45),
+                    new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.2 })
+                );
+                const angle = (i / 6) * Math.PI * 2;
+                cube.position.set(Math.cos(angle) * 0.95, 1.45, Math.sin(angle) * 0.95);
+                cube.castShadow = true;
+                cube.userData.stationId = st.id;
+                group.add(cube);
+                clickableMeshes.push(cube);
+                patternCubes.push({ mesh: cube, index: i });
+            }
+        }
+
+        function buildStationAbstraksi() {
+            const st = STATIONS_DATA.abstraksi;
+            const group = createBasePedestal(st.pos.x, st.pos.z, st.colorHex, st.id);
+
+            const board = new THREE.Mesh(
+                new THREE.BoxGeometry(2.2, 0.12, 1.5),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 })
+            );
+            board.position.y = 1.25;
+            board.rotation.x = 0.25;
+            board.castShadow = true;
+            board.userData.stationId = st.id;
+            group.add(board);
+            clickableMeshes.push(board);
+
+            const route = new THREE.Mesh(
+                new THREE.BoxGeometry(1.7, 0.08, 0.18),
+                new THREE.MeshStandardMaterial({ color: 0x8b5cf6, emissive: 0x8b5cf6, emissiveIntensity: 0.6 })
+            );
+            route.position.set(0, 1.35, 0);
+            route.rotation.x = 0.25;
+            route.userData.stationId = st.id;
+            group.add(route);
+            clickableMeshes.push(route);
+
+            [-0.7, 0, 0.7].forEach(px => {
+                const pin = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.14, 16, 16),
+                    new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xa78bfa, emissiveIntensity: 0.5 })
+                );
+                pin.position.set(px, 1.46, 0);
+                pin.userData.stationId = st.id;
+                group.add(pin);
+                clickableMeshes.push(pin);
+            });
+        }
+
+        function buildStationAlgoritma() {
+            const st = STATIONS_DATA.algoritma;
+            const group = createBasePedestal(st.pos.x, st.pos.z, st.colorHex, st.id);
+
+            const belt = new THREE.Mesh(
+                new THREE.BoxGeometry(2.4, 0.22, 0.85),
+                new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.8 })
+            );
+            belt.position.y = 1.05;
+            belt.castShadow = true;
+            belt.userData.stationId = st.id;
+            group.add(belt);
+            clickableMeshes.push(belt);
+
+            for (let i = 0; i < 3; i++) {
+                const pkg = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.4, 0.35, 0.4),
+                    new THREE.MeshStandardMaterial({ color: 0xec4899, emissive: 0xbe185d, emissiveIntensity: 0.35 })
+                );
+                pkg.position.set(-0.9 + i * 0.9, 1.35, 0);
+                pkg.castShadow = true;
+                pkg.userData.stationId = st.id;
+                group.add(pkg);
+                clickableMeshes.push(pkg);
+                conveyorPackages.push(pkg);
+            }
+        }
+
+        function createStationLabels() {
+            const container = document.getElementById('labels-container');
+            Object.values(STATIONS_DATA).forEach(st => {
+                const el = document.createElement('div');
+                el.className = 'station-label px-2.5 py-1 rounded-full bg-slate-900/85 border border-slate-600/80 text-white text-xs font-bold shadow-lg backdrop-blur-sm hidden';
+                el.textContent = st.title;
+                container.appendChild(el);
+                stationLabelEls[st.id] = el;
+            });
+        }
+
+        function updateStationLabels() {
+            if (!isStarted || isModalOpen) {
+                Object.values(stationLabelEls).forEach(el => el.classList.add('hidden'));
+                return;
+            }
+            const vec = new THREE.Vector3();
+            Object.values(STATIONS_DATA).forEach(st => {
+                const el = stationLabelEls[st.id];
+                vec.set(st.pos.x, 3.0, st.pos.z);
+                vec.project(camera);
+
+                if (vec.z > 1) {
+                    el.classList.add('hidden');
+                    return;
+                }
+                const x = (vec.x * 0.5 + 0.5) * window.innerWidth;
+                const y = (-vec.y * 0.5 + 0.5) * window.innerHeight;
+                el.style.left = `${x}px`;
+                el.style.top = `${y}px`;
+                el.classList.remove('hidden');
+            });
+        }
+
+        function resetCamera(updateUI = true) {
+            playerState.x = 0;
+            playerState.y = 0;
+            playerState.z = 3.8;
+            playerState.facingYaw = 0;
+            playerState.camYaw = 0;
+            playerState.camPitch = 0.35;
+            applyCameraTransform();
+            if (updateUI) closeModal();
+        }
+
+        function jumpToStation(stationId) {
+            const st = STATIONS_DATA[stationId];
+            if (!st) return;
+            playerState.x = st.camTarget.x;
+            playerState.z = st.camTarget.z;
+            playerState.facingYaw = st.camTarget.yaw;
+            playerState.camYaw = st.camTarget.yaw;
+            playerState.camPitch = 0.28;
+            applyCameraTransform();
+        }
+
+        function applyCameraTransform() {
+            if (avatarGroup) {
+                avatarGroup.position.set(playerState.x, playerState.y, playerState.z);
+                avatarGroup.rotation.y = playerState.facingYaw;
+            }
+            const dist = playerState.camDist;
+            const horizDist = Math.cos(playerState.camPitch) * dist;
+            const camX = playerState.x + Math.sin(playerState.camYaw) * horizDist;
+            const camZ = playerState.z + Math.cos(playerState.camYaw) * horizDist;
+            const camY = Math.max(1.2, playerState.y + 1.8 + Math.sin(playerState.camPitch) * dist);
+
+            camera.position.set(camX, camY, camZ);
+            camera.lookAt(playerState.x, playerState.y + 1.4, playerState.z);
+        }
+
+        function handleObjectClick(clientX, clientY) {
+            if (!isStarted || isModalOpen) return;
+            const mouse = new THREE.Vector2(
+                (clientX / window.innerWidth) * 2 - 1,
+                -(clientY / window.innerHeight) * 2 + 1
+            );
+            raycaster.setFromCamera(mouse, camera);
+            const hits = raycaster.intersectObjects(clickableMeshes, false);
+            if (hits.length > 0 && hits[0].object.userData.stationId) {
+                openStationModal(hits[0].object.userData.stationId);
+            }
+        }
+
+        function openStationModal(stationId) {
+            const st = STATIONS_DATA[stationId];
+            if (!st) return;
+
+            isModalOpen = true;
+            document.getElementById('modal-badge').textContent = st.badge;
+            document.getElementById('modal-title').textContent = st.title;
+            document.getElementById('modal-desc').textContent = st.description;
+            document.getElementById('modal-example').textContent = st.example;
+            document.getElementById('quiz-question').textContent = st.quiz.question;
+
+            const optionsEl = document.getElementById('quiz-options');
+            const feedbackEl = document.getElementById('quiz-feedback');
+            optionsEl.innerHTML = '';
+            feedbackEl.classList.add('hidden');
+
+            st.quiz.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full text-left px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs sm:text-sm transition cursor-pointer';
+                btn.textContent = opt;
+                btn.addEventListener('click', () => {
+                    const isCorrect = idx === st.quiz.correctIndex;
+                    feedbackEl.classList.remove('hidden', 'bg-emerald-500/20', 'border-emerald-500/50', 'text-emerald-200', 'bg-red-500/20', 'border-red-500/50', 'text-red-200');
+                    if (isCorrect) {
+                        feedbackEl.classList.add('bg-emerald-500/20', 'border-emerald-500/50', 'text-emerald-200');
+                        feedbackEl.textContent = '✓ ' + st.quiz.explanation;
+                        completedStations.add(st.id);
+                        updateProgress();
+                    } else {
+                        feedbackEl.classList.add('bg-red-500/20', 'border-red-500/50', 'text-red-200');
+                        feedbackEl.textContent = '✕ Belum tepat. Coba baca kembali penjelasan konsep di atas dan pilih jawaban lain.';
+                    }
+                });
+                optionsEl.appendChild(btn);
+            });
+
+            document.getElementById('info-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            isModalOpen = false;
+            document.getElementById('info-modal').classList.add('hidden');
+        }
+
+        function updateProgress() {
+            const count = completedStations.size;
+            document.getElementById('progress-text').textContent = `${count}/4`;
+            document.getElementById('progress-bar').style.width = `${(count / 4) * 100}%`;
+        }
+
+        function animate(now) {
+            requestAnimationFrame(animate);
+            const delta = Math.min((now - lastTime) / 1000, 0.05) || 0.016;
+            lastTime = now;
+
+            let isMoving = false;
+            if (isStarted && !isModalOpen) {
+                let forward = 0;
+                let strafe = 0;
+                if (keysPressed['KeyW'] || keysPressed['ArrowUp'] || padPressed.up) forward += 1;
+                if (keysPressed['KeyS'] || keysPressed['ArrowDown'] || padPressed.down) forward -= 1;
+                if (keysPressed['KeyA'] || keysPressed['ArrowLeft'] || padPressed.left) strafe -= 1;
+                if (keysPressed['KeyD'] || keysPressed['ArrowRight'] || padPressed.right) strafe += 1;
+
+                if (forward !== 0 || strafe !== 0) {
+                    isMoving = true;
+                    const moveDist = playerState.speed * delta;
+                    const sinY = Math.sin(playerState.camYaw);
+                    const cosY = Math.cos(playerState.camYaw);
+
+                    const moveX = -sinY * forward + cosY * strafe;
+                    const moveZ = -cosY * forward - sinY * strafe;
+                    const len = Math.hypot(moveX, moveZ) || 1;
+                    const dirX = moveX / len;
+                    const dirZ = moveZ / len;
+
+                    const nextX = playerState.x + dirX * moveDist;
+                    const nextZ = playerState.z + dirZ * moveDist;
+
+                    const distFromCenter = Math.hypot(nextX, nextZ);
+                    if (distFromCenter < playerState.boundRadius && distFromCenter > 1.2) {
+                        playerState.x = nextX;
+                        playerState.z = nextZ;
+                        playerState.facingYaw = Math.atan2(-dirX, -dirZ);
+                        applyCameraTransform();
+                    }
+                }
+            }
+
+            if (avatarGroup && leftArmMesh && rightArmMesh && leftLegMesh && rightLegMesh) {
+                if (isMoving) {
+                    walkCycle += delta * 10;
+                    const swing = Math.sin(walkCycle) * 0.55;
+                    leftArmMesh.rotation.x = swing;
+                    rightArmMesh.rotation.x = -swing;
+                    leftLegMesh.rotation.x = -swing;
+                    rightLegMesh.rotation.x = swing;
+                } else {
+                    leftArmMesh.rotation.x *= 0.85;
+                    rightArmMesh.rotation.x *= 0.85;
+                    leftLegMesh.rotation.x *= 0.85;
+                    rightLegMesh.rotation.x *= 0.85;
+                }
+            }
+
+            clouds.forEach(c => {
+                c.mesh.position.x += c.speed * delta;
+                if (c.mesh.position.x > 30) c.mesh.position.x = -30;
+            });
+
+            const elapsed = now * 0.001;
+            floatingParts.forEach(item => {
+                item.mesh.position.y = item.baseY + Math.sin(elapsed * item.speed + item.phase) * 0.14;
+                if (item.rotate) item.mesh.rotation.y += delta * 0.9;
+            });
+
+            patternCubes.forEach(pc => {
+                pc.mesh.rotation.y += delta * 1.1;
+                const pulse = Math.sin(elapsed * 3.0 - pc.index * 0.8);
+                pc.mesh.material.emissiveIntensity = pulse > 0.3 ? 0.9 : 0.15;
+            });
+
+            conveyorPackages.forEach(pkg => {
+                pkg.position.x += delta * 0.95;
+                if (pkg.position.x > 1.05) pkg.position.x = -1.05;
+            });
+
+            updateStationLabels();
+            renderer.render(scene, camera);
+        }
+
+        function bindEvents() {
+            window.addEventListener('resize', () => {
+                if (!camera || !renderer) return;
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            window.addEventListener('keydown', e => { keysPressed[e.code] = true; });
+            window.addEventListener('keyup', e => { keysPressed[e.code] = false; });
+
+            const onPointerDown = (x, y) => {
+                isDragging = true;
+                dragDistance = 0;
+                lastPointer = { x, y };
+            };
+            const onPointerMove = (x, y) => {
+                if (!isDragging || !isStarted || isModalOpen) return;
+                const dx = x - lastPointer.x;
+                const dy = y - lastPointer.y;
+                dragDistance += Math.hypot(dx, dy);
+                lastPointer = { x, y };
+
+                const sensitivity = 0.0055;
+                playerState.camYaw -= dx * sensitivity;
+                playerState.camPitch = Math.max(0.08, Math.min(1.05, playerState.camPitch + dy * sensitivity));
+                applyCameraTransform();
+            };
+            const onPointerUp = (x, y) => {
+                if (isDragging && dragDistance < 8) {
+                    handleObjectClick(x, y);
+                }
+                isDragging = false;
+            };
+
+            const dom = renderer.domElement;
+            dom.addEventListener('mousedown', e => onPointerDown(e.clientX, e.clientY));
+            window.addEventListener('mousemove', e => onPointerMove(e.clientX, e.clientY));
+            window.addEventListener('mouseup', e => onPointerUp(e.clientX, e.clientY));
+
+            dom.addEventListener('touchstart', e => {
+                if (e.touches.length === 1) onPointerDown(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            window.addEventListener('touchmove', e => {
+                if (e.touches.length === 1) onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+            window.addEventListener('touchend', e => {
+                if (e.changedTouches.length === 1) onPointerUp(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+            });
+
+            // Tombol UI
+            document.getElementById('btn-start').addEventListener('click', () => {
+                isStarted = true;
+                document.getElementById('cover-screen').classList.add('hidden');
+                document.getElementById('hud').classList.remove('hidden');
+            });
+            document.getElementById('btn-reset').addEventListener('click', () => resetCamera(true));
+            document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+            document.getElementById('btn-help').addEventListener('click', () => document.getElementById('help-modal').classList.remove('hidden'));
+            document.getElementById('btn-close-help').addEventListener('click', () => document.getElementById('help-modal').classList.add('hidden'));
+            document.getElementById('btn-ok-help').addEventListener('click', () => document.getElementById('help-modal').classList.add('hidden'));
+
+            document.querySelectorAll('.btn-jump').forEach(btn => {
+                btn.addEventListener('click', () => jumpToStation(btn.dataset.station));
+            });
+
+            // D-Pad Mobile
+            const bindPad = (id, dir) => {
+                const el = document.getElementById(id);
+                const start = e => { e.preventDefault(); padPressed[dir] = true; };
+                const end = e => { e.preventDefault(); padPressed[dir] = false; };
+                el.addEventListener('mousedown', start);
+                el.addEventListener('mouseup', end);
+                el.addEventListener('mouseleave', end);
+                el.addEventListener('touchstart', start, { passive: false });
+                el.addEventListener('touchend', end, { passive: false });
+            };
+            bindPad('pad-up', 'up');
+            bindPad('pad-down', 'down');
+            bindPad('pad-left', 'left');
+            bindPad('pad-right', 'right');
+        }
+
+        window.addEventListener('load', () => {
+            if (initScene()) {
+                bindEvents();
+                lastTime = performance.now();
+                requestAnimationFrame(animate);
+            }
+        });
+    </script>
+</body>
+</html>
